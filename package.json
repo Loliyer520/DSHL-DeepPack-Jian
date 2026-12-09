@@ -1,8 +1,42 @@
 {
   "name": "djian",
-  "version": "0.2.0",
+  "version": "3.2.1",
   "private": true,
-  "description": "D剪 — JSON 时间线驱动的 AI+人协同视频剪辑：引擎、剪辑面板、宿主桥接插件与 dsh 整合包",
+  "description": "D剪 · AI 视频剪辑 — 标准 DSH 插件：与 AI 协同剪辑视频（时间线引擎、右侧栏剪辑面板、djian_* 原生工具、资源库面板）",
+  "main": "dist/plugin/index.js",
+  "exports": {
+    ".": "./dist/plugin/index.js",
+    "./client": "./dist/plugin/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/plugin",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek",
+    "deepseek-harness",
+    "cordis",
+    "video",
+    "视频剪辑"
+  ],
+  "engines": {
+    "node": ">=22.18",
+    "dsh": ">=0.2.0-rc.2 <0.3.0"
+  },
   "scripts": {
     "build:engine": "tsc -p packages/engine/tsconfig.build.json && node packages/engine/scripts/build-mathjax.mjs",
     "build:client": "npm run bundle:timeline && npm run bundle:library",
@@ -18,6 +52,7 @@
     "test:seek": "npm run build:engine && node tests/integration/media-seek.mjs",
     "start:engine": "npm run build:engine && node packages/webui/server/index.mjs",
     "pack": "node packages/pack/scripts/build-dspack.mjs",
+    "build:plugin": "node packages/plugin/scripts/build-plugin.mjs",
     "test:host": "npm run build:engine && node tests/integration/dsh-host.mjs",
     "serve:dsh": "npm run build:engine && node tests/integration/dsh-serve.mjs",
     "pack:check": "node packages/pack/scripts/build-dspack.mjs --check-only",
@@ -44,23 +79,23 @@
     "test:ai-ui": "npm run build:engine && node tests/integration/ai-workflow-ui.mjs"
   },
   "license": "MIT",
-  "devDependencies": {
-    "typescript": "5.6.3",
-    "tsdown": "^0.23.0",
+  "dependencies": {
     "remotion": "4.0.526",
-    "@remotion/player": "4.0.526",
     "@remotion/bundler": "4.0.526",
     "@remotion/renderer": "4.0.526",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "zod": "3.25.76",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3",
+    "tsdown": "^0.23.0",
+    "esbuild": "^0.25.0",
+    "@remotion/player": "4.0.526",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@types/node": "^22.10.0",
     "mathjax-full": "3.2.2"
-  },
-  "engines": {
-    "node": ">=22.18"
   },
   "type": "module"
 }

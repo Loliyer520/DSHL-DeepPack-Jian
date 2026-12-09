@@ -2,8 +2,10 @@
 *.log
 .DS_Store
 .djian/
-dist/
+dist/*
+!dist/plugin
 node_modules/
+!dist/plugin/vendor/node_modules/
 out/
 packages/engine/bundle/
 packages/engine/dist/

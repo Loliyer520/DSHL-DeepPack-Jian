@@ -8,6 +8,7 @@ import { EngineClient } from './lib/engine-client.js';
 import { TOOLS } from './lib/tools.js';
 import { SessionState, buildActivity, parseInjectedRev } from './lib/activity.js';
 import { spawnEngine } from './lib/spawn.js';
+import { createSkillProvider, DJIAN_SKILLS } from './lib/skills.js';
 
 export const name = 'djian-host-bridge';
 export const inject = ['tools'];
@@ -61,6 +62,23 @@ export function apply(ctx, config = {}) {
       });
       return () => { child?.kill(); child = null; };
     }, 'djian: engine supervisor');
+  }
+
+  // 技能：标准插件安装态由本插件原生 provider 注册（patch 配置 registerSkills: true）；
+  // 整合包走 profile 内 .dsh/skills 文件，不在这里注册，避免目录里同名技能重复入目录。
+  if (config.registerSkills && DJIAN_SKILLS.length) {
+    try {
+      const skills = ctx.get('skills');
+      if (skills?.registerProvider) {
+        // 契约：registerProvider(create) 收 (control) => SkillProvider 工厂，返回注销函数
+        ctx.effect(() => skills.registerProvider(createSkillProvider), 'djian: skills provider');
+        log('已注册 ' + DJIAN_SKILLS.length + ' 个内置技能');
+      } else {
+        log('skills 服务不可用，跳过内置技能注册');
+      }
+    } catch (e) {
+      log('技能注册跳过：' + e.message);
+    }
   }
 
   registerTools(ctx, { client, resolve, presence, images, log });

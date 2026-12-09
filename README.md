@@ -8,7 +8,7 @@
 
 人与 AI 同时剪同一条时间线的视频剪辑工作台。你在 DSH 右侧栏的「D剪」面板里手动剪，AI 在对话里用 `djian_*` 工具剪，两边编辑的是同一份由引擎托管的时间线，彼此的修改实时可见；你的每一次修改、当前选中和播放头位置，都会在下一次调用模型前作为 `<editor-activity>` 事件进入模型上下文。
 
-最终形态是 DSH 整合包（`.dspack`，manifest v5 / 容器 v3），由 DSHL 一键导入。
+最终形态有两个：标准 DSH 插件（`cordis.patch.yml` bundle + 自包含产物，任意启动器经 plugin-manager 安装）与 DSH 整合包（`.dspack`，manifest v5 / 容器 v3，DSHL 一键导入）。
 
 ## 能做什么
 
@@ -51,7 +51,8 @@ packages/
 ├── client-timeline  DSH 右侧栏面板「D剪」（预览、时间线、属性、素材、动态）
 ├── client-library   DSH 右侧栏面板「资源库」（Openverse CC 素材搜索与导入）
 ├── agent            MCP 适配器（非 DSH 宿主时使用同一套工具）
-└── pack             整合包：manifest、cordis 补丁（D剪 人格与插件）、技能文档、构建脚本
+├── pack             整合包：manifest、cordis 补丁（D剪 人格与插件）、技能文档、构建脚本
+└── plugin           标准插件：把引擎/面板/工具打成一个自包含 DSH 插件包（dist/plugin/）
 docs/                架构与协议说明
 tests/               单元与集成测试
 ```
@@ -85,14 +86,26 @@ tests/               单元与集成测试
 
 ## 安装
 
-在 DSHL（≥ 0.5.0.0）中导入 `dist/djian-<版本>.dspack`。整合包声明的启动器兼容性：
+### 标准插件（推荐，所有启动器通用）
 
-| 启动器 | 支持 | 说明 |
+D剪 同时是一个标准 DSH 插件包：仓库根 `package.json` 声明 `dsh.bundle.patch`（`cordis.patch.yml`）与 `dsh.client`，引擎与字体随包 vendor（`dist/plugin/vendor/`），不依赖任何启动器私有扩展。
+
+- **DSH Web / 官方桌面版**：设置 → 插件 → 安装，填本仓库地址 `Loliyer520/DSHL-DeepPack-Jian`（plugin-manager 会 pin 到具体 commit）
+- **dsh CLI**：`dsh plugin install github:Loliyer520/DSHL-DeepPack-Jian`
+- 兼容 `engines.dsh`: `>=0.2.0-rc.2 <0.3.0`，与整合包同一基线
+
+安装后首次会话时，宿主插件在本机拉起引擎服务（5180 起，端口占用自动顺延），插件卸载/停用时随之结束；不再需要 DSHL 的 services 托管。渲染仍优先用本机较新的 Chrome / Edge（≥ 120，新版无头模式），失败时自动改用 Remotion 自带的无头浏览器。仓库构建产物（`dist/plugin/`）随仓库分发；从源码构建见「开发」。
+
+### DSHL 整合包（一键导入）
+
+在 DSHL（≥ 0.5.0.0）中导入 `dist/djian-<版本>.dspack`，由 DSHL 的 vendor 直挂安装与 services 本地服务托管。两条安装路径共用同一套引擎与面板代码，人格预设与技能一致；插件路径额外把 `djian-style` / `djian-edit` 技能经原生 provider 注册（整合包走 profile 内 `.dsh/skills`）。
+
+| 启动器 | 标准插件 | 整合包 |
 | --- | --- | --- |
-| DSHL | ✓ | 使用 vendor 直挂安装与 services 本地服务托管 |
-| HDSL / PackForge App / 官方桌面版 / dsh CLI | ✗ | 依赖上述 DSHL 扩展 |
+| DSHL | ✓ | ✓（一键导入） |
+| HDSL / PackForge App / 官方桌面版 / dsh CLI | ✓ | ✗（依赖 DSHL 扩展） |
 
-整合包内含预构建的渲染包与字体，安装后第一次取帧/导出无需打包；渲染优先用本机较新的 Chrome / Edge（≥ 120，新版无头模式），本机浏览器启动失败（如 Edge 有待安装的更新）时自动改用 Remotion 自带的无头浏览器。
+整合包内含预构建的渲染包与字体，安装后第一次取帧/导出无需打包。
 
 ## 开发
 
@@ -104,6 +117,7 @@ npm run check          # 引擎与两个面板的类型检查
 npm test               # 单元测试 + 真实引擎进程的接口/协同测试
 npm run build:client   # 构建两个面板（lib/ 随仓库提交）
 npm run pack           # 构建 → 规范自检 → 叶子依赖检查 → 打包 → 回读校验，输出 dist/*.dspack 与 .sha256
+npm run build:plugin   # 构建标准插件产物 dist/plugin/（自包含，含 host/client bundle、vendor 引擎与字体、技能、bundle 补丁），构建末尾自检 host/client 导出与面板注册
 ```
 
 联调与真实环境验证（需要本机装好 `@deepseek-ai/dsh` 及其 base/web-app 包，均使用本地假模型，不调用收费模型）：
